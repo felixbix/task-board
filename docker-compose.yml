@@ -29,6 +29,7 @@ services:
       - ./api/.env
 
     environment:
+      DATABASE_URL: ""
       PGHOST: db
       PORT: "3000"
 
