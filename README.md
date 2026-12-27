@@ -1,60 +1,69 @@
 # Task Board
 
-A containerised full-stack task management application built with React, Node.js, Express, PostgreSQL and Docker Compose.
+A containerised full-stack task management application built with **React, Node.js, Express, PostgreSQL, and Docker Compose**.
 
-This project demonstrates full-stack development, REST API design, database integration, automated testing, containerisation, persistent storage and reproducible deployment.
+Task Board demonstrates full-stack application development, REST API design, database integration, automated testing, containerisation, persistent storage, and reproducible local deployment.
+
+## Demo
+
+Watch the application running and see its core task-management workflow:
+
+[Watch the Task Board demo](docs/videos/task-board-demo.mp4)
 
 ## Architecture
 
 ```text
-                 Browser
-                    |
-                    v
-              Nginx / React
-             localhost:8080
-                    |
-                    | /api/*
-                    v
-               Express API
-             localhost:3000
-                    |
-                    v
-                PostgreSQL
-               Internal only
-                    |
-                    v
-              Named Volume
-              postgres_data
+                         Browser
+                            |
+                            v
+                     Nginx / React
+                    localhost:8080
+                            |
+                     /api/* proxy
+                            |
+                            v
+                       Express API
+                     localhost:3000
+                            |
+                            v
+                        PostgreSQL
+                   Internal Docker network
+                            |
+                            v
+                       Named volume
+                      postgres_data
 ```
+
+The frontend is served by Nginx. Nginx forwards `/api/*` requests to the Express API, which reads and writes task data in PostgreSQL.
 
 ## Technology Stack
 
 | Layer | Technology |
 |---|---|
 | Frontend | React |
-| Build tool | Vite |
-| Web server | Nginx |
+| Frontend build tool | Vite |
+| Web server and reverse proxy | Nginx |
 | Backend | Node.js and Express |
 | Database | PostgreSQL 17 |
-| Database driver | node-postgres (pg) |
+| Database driver | node-postgres (`pg`) |
 | Containerisation | Docker |
-| Orchestration | Docker Compose |
-| API testing | Jest and Supertest |
-| Version control | Git |
+| Service orchestration | Docker Compose |
+| API integration testing | Jest and Supertest |
+| Version control | Git and GitHub |
 
 ## Features
 
-- Create tasks with titles and descriptions.
-- Retrieve all tasks and individual tasks.
+- Create tasks with a title and description.
+- Retrieve all tasks and individual tasks through the REST API.
 - Update task completion status.
 - Delete tasks.
-- Filter all, active and completed tasks.
-- Dashboard statistics.
-- PostgreSQL persistent storage.
-- Automated API integration tests.
-- Docker healthchecks.
-- Nginx reverse proxy.
-- Multi-stage frontend Docker build.
+- Filter tasks by all, active, and completed status.
+- Display dashboard task statistics.
+- Persist task data in PostgreSQL.
+- Run automated API integration tests.
+- Check service readiness with Docker healthchecks.
+- Route frontend API requests through the Nginx reverse proxy.
+- Build the frontend image using a multi-stage Docker build.
 
 ## Project Structure
 
@@ -88,6 +97,10 @@ task-board/
 ├── database/
 │   └── schema.sql
 │
+├── docs/
+│   └── videos/
+│       └── task-board-demo.mp4
+│
 ├── docker-compose.yml
 ├── .gitignore
 └── README.md
@@ -95,70 +108,79 @@ task-board/
 
 ## Prerequisites
 
-- Docker Desktop
-- Docker Compose
-- Git
+- Docker Desktop with Docker Compose.
+- Git.
 
-Node.js and npm are required only for local development outside Docker.
+Node.js and npm are needed on the host only when running or developing the application outside Docker. The Docker builds provide the Node.js environment used by the application containers.
 
 ## Environment Configuration
 
-Create your local environment file from the example.
+Create the API environment file from the example.
 
-Windows PowerShell:
+**Windows PowerShell**
 
 ```powershell
 Copy-Item api/.env.example api/.env
 ```
 
-Linux/macOS:
+**Linux/macOS**
 
 ```bash
 cp api/.env.example api/.env
 ```
 
-Edit `api/.env` and replace the placeholder password.
+Open `api/.env` and replace any placeholder values with your local configuration. The PostgreSQL container and API must use matching database credentials; in this project, set `POSTGRES_PASSWORD` and `PGPASSWORD` to the same password.
 
-Use the same password for `POSTGRES_PASSWORD` and `PGPASSWORD`.
-
-Never commit your actual `.env` file to Git.
+Do not commit `api/.env` or any file containing real credentials. The example file is intended to contain placeholders only.
 
 ## Quick Start
 
-After configuring your environment, start the complete application with Docker Compose. On a fresh database volume, PostgreSQL automatically initialises the schema using database/schema.sql
+After configuring `api/.env`, build and start the application from the project root:
 
 ```bash
 docker compose up -d --build
 ```
 
-Docker Compose starts the three services:
+Docker Compose starts the three application services:
 
-- PostgreSQL database
-- Express API
-- React frontend served by Nginx
+1. PostgreSQL database.
+2. Express API.
+3. React frontend served by Nginx.
+
+Check the service status and health information with:
+
+```bash
+docker compose ps
+```
+
+Open the frontend at <http://localhost:8080>.
 
 ## Services
 
-| Service | Address |
+| Service | Address / access |
 |---|---|
-| Frontend | http://localhost:8080 |
-| API | http://localhost:3000 |
-| API Health | http://localhost:3000/health |
-| API Reference | See REST API Endpoints below |
-| PostgreSQL | Internal Docker network only |
+| Frontend | <http://localhost:8080> |
+| Express API | <http://localhost:3000> |
+| API health check | <http://localhost:3000/health> |
+| Task API routes | `http://localhost:3000/tasks` |
+| PostgreSQL | Internal Docker network only; not published to the host |
+
+The browser-facing frontend uses the Nginx `/api/` proxy. The API routes listed below are also available directly through the host-mapped Express API port.
 
 ## REST API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | /health | API health check |
-| POST | /tasks | Create a task |
-| GET | /tasks | Retrieve all tasks |
-| GET | /tasks/{id} | Retrieve one task |
-| PATCH | /tasks/{id} | Update a task |
-| DELETE | /tasks/{id} | Delete a task |
+| `GET` | `/health` | API health check |
+| `POST` | `/tasks` | Create a task |
+| `GET` | `/tasks` | Retrieve all tasks |
+| `GET` | `/tasks/{id}` | Retrieve one task |
+| `PATCH` | `/tasks/{id}` | Update a task |
+| `DELETE` | `/tasks/{id}` | Delete a task |
 
-### Example: Create a Task
+### Create a Task
+
+Example request body:
 
 ```json
 {
@@ -167,7 +189,9 @@ Docker Compose starts the three services:
 }
 ```
 
-### Example: Update a Task
+### Update a Task
+
+Example request body to mark a task as completed:
 
 ```json
 {
@@ -177,137 +201,108 @@ Docker Compose starts the three services:
 
 ## Automated Tests
 
-Run the API tests inside Docker:
+Run the API integration tests inside the API container:
 
 ```bash
 docker compose run --rm api npm test
 ```
 
-Testing uses Jest and Supertest.
-
-The integration tests cover:
+The test suite uses Jest and Supertest. It covers:
 
 - Successful task creation.
-- Retrieving a task from PostgreSQL.
-- Rejecting invalid task input.
+- Retrieving a task from the database.
+- Rejection of invalid task input, such as an empty title.
 
-## Database Persistence
+## Database and Persistence
 
-PostgreSQL uses a Docker named volume:
+PostgreSQL stores its data in a Docker named volume. The Compose configuration mounts the volume at PostgreSQL's data directory:
 
 ```yaml
 volumes:
   - postgres_data:/var/lib/postgresql/data
 ```
 
-This keeps database records separate from the lifecycle of the database container.
+A named volume keeps database files separate from the database container's lifecycle. Stopping and recreating the containers does not remove the stored records.
 
-To stop and recreate the application:
+To stop and restart the application while preserving the database volume, run:
 
 ```bash
 docker compose down
 docker compose up -d
 ```
 
-The named volume preserves database records.
+**Important:** `docker compose down -v` removes the named volume as well as the containers and networks. This deletes the database data stored in that volume.
 
-**Warning:** `docker compose down -v` removes the named volume and deletes its stored database data.
+### Database Schema Initialisation
 
-### Database Schema
-
-The database structure is defined in:
+The database schema is defined in:
 
 ```text
 database/schema.sql
 ```
 
-The schema creates the `tasks` table, including its primary key, task title, description, completion status and timestamps.
+The script creates the `tasks` table with its primary key, title, description, completion status, and timestamps. Docker Compose mounts this script into PostgreSQL's `/docker-entrypoint-initdb.d/` directory.
 
-Docker Compose mounts database/schema.sql into PostgreSQL's /docker-entrypoint-initdb.d/ directory. PostgreSQL automatically executes this script when initialising a new, empty database volume. The script does not run again when an existing database volume is reused.
+The official PostgreSQL image runs initialisation scripts when it creates a new, empty database data directory. The script is not automatically rerun when an existing database volume is reused.
 
-## Healthchecks
+## Healthchecks and Startup Order
 
-Docker Compose uses PostgreSQL's `pg_isready` command to verify database readiness.
+- PostgreSQL uses `pg_isready` to report whether the database is accepting connections.
+- The API healthcheck sends an HTTP request to `/health`.
+- The API service is configured to wait for PostgreSQL to become healthy before starting.
+- The frontend service is configured to wait for the API to become healthy before starting.
 
-The API healthcheck sends an HTTP request to `/health`.
-
-The API depends on PostgreSQL being healthy before starting.
-
-The frontend depends on the API being healthy before starting.
-
-## Image Versioning
-
-The initial application images use version `0.1.0`.
-
-Images are additionally tagged with the Git commit SHA to identify the source revision used to build them.
-
-Initial implementation commit:
-
-```text
-d9cd7b12f5e9505c343fd60a143b94b853d19c43
-```
-
-Initial image tags:
-
-```text
-task-board-api:0.1.0
-
-task-board-api:sha-d9cd7b12f5e9505c343fd60a143b94b853d19c43
-
-task-board-frontend:0.1.0
-
-task-board-frontend:sha-d9cd7b12f5e9505c343fd60a143b94b853d19c43
-```
+These checks help Docker Compose manage service startup order and report service health. They do not replace application-level monitoring in a production deployment.
 
 ## Design Decisions
 
 ### Why Docker Compose?
 
-It manages the application services through one configuration and provides a reproducible startup process.
+Docker Compose defines the database, API, and frontend services in one configuration and provides a repeatable way to start the application locally.
 
 ### Why a named volume?
 
-It preserves database records when containers are removed and recreated.
+A named volume preserves PostgreSQL data when containers are stopped, removed, and recreated.
 
 ### Why Nginx?
 
-It serves the compiled React application and forwards API requests to Express.
+Nginx serves the compiled React frontend and forwards API requests to the Express service, giving the browser one frontend entry point.
 
 ### Why parameterised SQL?
 
-It separates SQL commands from user-provided values, helping protect against SQL injection.
+Parameterised queries keep user-provided values separate from SQL statements and help prevent SQL injection.
 
 ### Why automated tests?
 
-They provide repeatable verification of API behaviour and database integration.
+Automated integration tests provide repeatable checks of important API behaviour and database interactions.
 
-### Why multi-stage builds?
+### Why a multi-stage frontend build?
 
-The frontend is built using Node.js, while the final image uses Nginx to serve the compiled application without including the Node.js development environment.
+The build stage uses Node.js and Vite to compile the frontend. The final image uses Nginx to serve the generated static files without carrying the Node.js build environment into the runtime image.
 
-## Security
+## Security Considerations
 
-- Database credentials are stored in environment variables.
-- `.env` files are excluded from Git.
-- API database queries use parameterised values.
-- PostgreSQL is not published to the host in the Docker Compose deployment.
+- Database credentials are supplied through environment variables rather than hard-coded in application source files.
+- Local environment files are excluded from Git.
+- Database queries use parameterised values.
+- PostgreSQL is kept on the internal Docker network and is not published to the host in this Compose setup.
 - Docker build contexts exclude local environment files.
+
+This is a learning project, not a hardened production deployment. Review the limitations below before exposing it to public traffic.
 
 ## Current Limitations
 
 - Authentication and user accounts are not implemented.
 - Tasks are not associated with individual users.
 - Pagination is not implemented.
-- The application is designed as a learning capstone, not a production multi-user service.
 - Production TLS and remote deployment are not configured.
-- Non-root container execution and automated vulnerability scanning remain future improvements.
+- Non-root container execution and automated vulnerability scanning remain potential improvements.
+- The application is a learning capstone and is not designed as a production-ready multi-user service.
 
 ## Author
 
-**Felix Edinoh**
-
+**Felix Edinoh**  
 AI Automation Builder | Backend and AI Systems Development
 
-GitHub: https://github.com/felixbix
-
-Portfolio: https://felixbix.github.io
+- GitHub: <https://github.com/felixbix>
+- Portfolio: <https://felixbix.github.io>
